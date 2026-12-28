@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-HIwrWcTU0FNVNZxtEU6k85KWYgh7YJyWX+WtB4aO8Ys='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-0bxVYiRDRcLn/+3Hx6tPGg5KV87i/GeKk02uQFlORk4='; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark light"><title>parkjunhyun</title>
 <style>
 *{box-sizing:border-box}
@@ -202,6 +202,36 @@ nav a{padding:9px;border-radius:6px}nav a[aria-current]:after{display:none}nav a
 #pending{margin:auto;padding:24px;width:max-content;max-width:92vw}
 button:disabled{opacity:.6;cursor:wait}
 @media(max-width:410px){.bar{gap:2px}.tools{gap:1px}.brand{font-size:14px}.tools .icon{width:28px}#manage{width:25px}}
+
+.parentField{margin:-4px 0 24px;display:grid;gap:7px;color:var(--sub);font-size:14px}
+.parentField .select{width:100%}
+#parentPage{width:100%;appearance:none;background:var(--panel);border:1px solid var(--line);padding:11px 36px 11px 12px;border-radius:8px;color:var(--fg);font:inherit}
+.parentField small{font-size:13px;color:var(--dim)}
+.breadcrumbs{height:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--dim);margin:28px 0 -24px;overflow-wrap:anywhere}
+.breadcrumbs>*:not(:first-child):before{content:'/';margin-right:8px;color:var(--dim)}
+.breadcrumbs a:hover{color:var(--blue)}
+.breadcrumbs span{color:var(--sub)}
+#childArea{border-top:1px solid var(--line);margin-top:38px;padding-top:24px}
+#childArea .row{margin-bottom:16px}
+#childHeading{font-size:18px;letter-spacing:-.02em}
+#childCount{font:14px var(--mono);margin-left:9px;color:var(--dim)}
+#childEmpty{font-size:15px;color:var(--dim);padding:18px 0}
+.pageTree{list-style:none;padding:0;margin:0}
+.pageTree li{position:relative;min-width:0}
+.pageTree .pageTree{margin:0 0 5px 20px;padding-left:16px;border-left:1px solid var(--line)}
+.pageTree summary{display:flex;align-items:center;position:relative;list-style:none;cursor:pointer;padding:0 10px 0 32px;border-radius:7px}
+.pageTree summary::-webkit-details-marker{display:none}
+.pageTree summary:before{content:'';position:absolute;left:10px;top:18px;border:4px solid transparent;border-left-color:var(--dim);transform-origin:2px 4px}
+.pageTree details[open]>summary:before{transform:rotate(90deg)}
+.pageTree .pageLink{display:block;font-size:16px;line-height:1.5;padding:11px 0;overflow-wrap:anywhere;min-width:0;flex:1}
+.pageTree .leaf{padding:0 10px 0 32px;border-radius:7px}
+.pageTree .leaf:before{content:'';position:absolute;left:11px;top:17px;width:9px;height:12px;border:1px solid var(--dim);border-radius:2px}
+.pageTree summary:hover,.pageTree .leaf:hover{background:var(--raised)}
+.pageTree a:hover{color:var(--blue)}
+.pageTree .subcount{font:13px var(--mono);color:var(--dim);margin-left:12px}
+#cards.treeMode{margin:22px 0}
+#reader .pair{margin-top:42px}
+@media(max-width:620px){.pageTree .pageTree{padding-left:9px;margin-left:12px}.breadcrumbs{font-size:13px}.parentField{margin-bottom:20px}}
 </style>
 </head>
 <body>
@@ -243,6 +273,7 @@ button:disabled{opacity:.6;cursor:wait}
 <div id="work">
 <div id="meta"><div class="select"><select id="category" aria-label="Category"></select><span data-i="down"></span></div><span id="local"></span></div>
 <input id="title" autocomplete="off" maxlength="180">
+<label class="parentField"><span id="parentLabel"></span><span class="select"><select id="parentPage" aria-label="상위 페이지"></select><span data-i="down"></span></span><small id="parentNote"></small></label>
 <div id="entryFields" hidden>
 <label><span id="dateLabel"></span><input id="day" type="date" min="1900-01-01" max="9999-12-31"></label>
 <label><span id="orgLabel"></span><input id="org" maxlength="120" autocomplete="off"></label>
@@ -259,7 +290,8 @@ button:disabled{opacity:.6;cursor:wait}
 <div hidden id="preview"><span class="tag"></span><h1></h1><dl class="details"></dl><div class="prose"></div></div>
 </section>
 <section id="reader" class="page" hidden><div class="row"><a id="readBack" class="back"></a><div class="tools"><button class="ghost" id="delete" hidden></button><button class="outline" id="edit" hidden></button></div></div>
-<div class="pair"><span class="tag"></span><time></time></div><h1></h1><dl class="details"></dl><div class="prose"></div></section>
+<nav class="breadcrumbs" id="breadcrumbs" aria-label="페이지 경로"></nav><div class="pair"><span class="tag"></span><time></time></div><h1></h1><dl class="details"></dl><div class="prose"></div>
+<section id="childArea" hidden><div class="row"><div class="pair" style="margin:0"><h2 id="childHeading"></h2><span id="childCount"></span></div><button class="outline" id="childAdd" hidden></button></div><div id="children"></div><p id="childEmpty"></p></section></section>
 </main>
 <footer><div class="wrap ft"><span>© <span id="year"></span> parkjunhyun</span><button id="lang"></button></div></footer>
 <dialog id="finder"><div class="searchBox"><span data-i="search"></span><input id="query" autocomplete="off"><button class="icon" data-i="x" aria-label="Close" id="close"></button></div><div id="results"></div></dialog>
@@ -395,6 +427,102 @@ const back=()=>Object.hasOwn(sections,previous)?previous:'home';
 const isoDate=t=>{let d=new Date(t);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const entryDate=p=>p.day||isoDate(p.time);
 const when=p=>new Date(entryDate(p)+'T12:00:00').toLocaleDateString(ko?'ko-KR':'en-US',{year:'numeric',month:'short',day:'numeric'});
+function pagePath(rows,id){
+ const index=new Map(rows.map(p=>[p.id,p])),chain=[],seen=new Set();
+ let p=index.get(id);
+ while(p&&!seen.has(p.id)){seen.add(p.id);chain.unshift(p);p=index.get(p.parentId)}
+ return chain
+}
+function descendants(rows,id){
+ const found=new Set(),queue=[id];
+ for(let i=0;i<queue.length;i++)for(const p of rows)if(p.parentId===queue[i]&&!found.has(p.id)&&p.id!==id){found.add(p.id);queue.push(p.id)}
+ return found
+}
+function validateTree(rows){
+ const index=new Map(rows.map(p=>[p.id,p]));
+ if(index.size!==rows.length)throw new Error('Duplicate page ID');
+ const done=new Set();
+ for(const p of rows){
+  if(p.parentId!=null&&p.parentId!==''&&typeof p.parentId!=='string')throw new Error('Invalid parent');
+  const path=new Set();let q=p;
+  while(q&&!done.has(q.id)){
+   if(path.has(q.id))throw new Error('Cycle');path.add(q.id);
+   if(!q.parentId)break;
+   const parent=index.get(q.parentId);
+   if(!parent)throw new Error('Missing parent');
+   if(parent.category!==q.category)throw new Error('Parent category differs');
+   q=parent;
+  }
+  for(const id of path)done.add(id)
+ }
+ return rows
+}
+function changeTree(rows,page){
+ const branch=descendants(rows,page.id);
+ if(page.parentId===page.id||branch.has(page.parentId))throw new Error('Cycle');
+ return validateTree([page,...rows.filter(p=>p.id!==page.id).map(p=>branch.has(p.id)?{...p,category:page.category}:p)])
+}
+function removePage(rows,id){
+ const p=rows.find(p=>p.id===id);
+ return validateTree(rows.filter(p=>p.id!==id).map(c=>c.parentId===id?{...c,parentId:p?.parentId||null}:c))
+}
+
+let requestedParent=null,draftParent=null;
+function addCrumbs(target,page,includeSelf){
+ target.replaceChildren();const list=pagePath(records,page?.id);
+ const category=page?.category||$('category').value;
+ const link=(title,href,current=false)=>{let a=document.createElement(current?'span':'a');a.textContent=title;if(!current)a.href=href;else a.setAttribute('aria-current','page');target.append(a)};
+ link(label(category),'#'+area(category));
+ for(const p of list.slice(0,includeSelf?undefined:-1))link(p.title,'#post/'+p.id,includeSelf&&p.id===page.id)
+}
+function treeList(rows,parents,depth=0){
+ const ul=document.createElement('ul');ul.className='pageTree';
+ const walk=(list,container,level)=>{
+  for(const p of list){
+   const li=document.createElement('li'),child=rows.filter(c=>c.parentId===p.id),a=document.createElement('a');
+   a.href='#post/'+p.id;a.className='pageLink';a.textContent=p.title||tr('Untitled','제목 없음');
+   if(child.length){
+    const detail=document.createElement('details');detail.open=level<1;
+    const summary=document.createElement('summary');summary.append(a);a.onclick=e=>e.stopPropagation();
+    const count=document.createElement('span');count.className='subcount';count.textContent=child.length;summary.append(count);detail.append(summary);
+    const nested=document.createElement('ul');nested.className='pageTree';detail.append(nested);li.append(detail);walk(child,nested,level+1)
+   }else{li.className='leaf';li.append(a)}
+   container.append(li)
+  }
+ };
+ walk(parents,ul,depth);return ul
+}
+function renderChildren(page){
+ addCrumbs($('breadcrumbs'),page,true);
+ const children=records.filter(p=>p.parentId===page.id);
+ $('childArea').hidden=!children.length&&!sessionKey;
+ $('childHeading').textContent=tr('Subpages','하위 페이지');
+ $('childCount').textContent=children.length;
+ $('childAdd').textContent=tr('Add subpage','하위 페이지 추가');$('childAdd').hidden=!sessionKey;
+ $('childEmpty').textContent=tr('No subpages yet.','아직 하위 페이지가 없습니다.');$('childEmpty').hidden=!!children.length;
+ $('children').replaceChildren(treeList(records,children));
+}
+function startChild(){
+ if(!sessionKey||busy)return;
+ const parent=route==='post'?active:records.find(p=>p.id===editID);
+ if(!parent){notify(tr('Publish this page first, then add a subpage.','현재 페이지를 먼저 공개한 뒤 하위 페이지를 추가해 주세요.'));return}
+ if(route==='write')stash();
+ if(location.hash==='#new/'+parent.id)return;
+ location.hash='new/'+parent.id
+}
+$('childAdd').onclick=startChild;
+function parentOptions(preferred){
+ const control=$('parentPage'),category=$('category').value,blocked=descendants(records,editID);
+ control.replaceChildren();let option=document.createElement('option');option.value='';option.textContent=tr('Top level','최상위 페이지');control.append(option);
+ const choices=records.filter(p=>p.category===category&&p.id!==editID&&!blocked.has(p.id));
+ choices.sort((a,b)=>pagePath(records,a.id).map(p=>p.title).join('/').localeCompare(pagePath(records,b.id).map(p=>p.title).join('/')));
+ for(const p of choices){let option=document.createElement('option');option.value=p.id;option.textContent=pagePath(records,p.id).map(p=>p.title).join(' / ');control.append(option)}
+ control.value=choices.some(p=>p.id===preferred)?preferred:'';
+ $('parentLabel').textContent=tr('Parent page','상위 페이지');
+ $('parentNote').textContent=tr('Choose where this page belongs. Its subpages move with it.','이 페이지가 속할 위치를 선택하세요. 하위 페이지도 함께 이동합니다.');
+}
+$('parentPage').onchange=change;
+
 function writeLabel(){
  const t=route==='history'?tr('Add entry','이력 추가'):tr('Write','글쓰기');
  $('write').innerHTML=icon('pen')+'<span>'+t+'</span>';titleOf($('write'),t);
@@ -424,13 +552,14 @@ $('local').textContent=tr('Drafts stay in this browser','초안은 이 브라우
 $('save').textContent=tr('Publish','공개하기');
 $('download').textContent=tr('Download Markdown','마크다운 다운로드');
 $('clear').textContent=tr('Clear draft','초안 지우기');
+ titleOf($('parentPage'),tr('Parent page','상위 페이지')); 
 }
 function card(p){
  let a=document.createElement('a');a.href='#post/'+p.id;a.className='post';
  a.innerHTML='<span class="tag"></span><h3></h3><time></time>';fillInfo(a,p);return a
 }
 function fillInfo(node,p){
- node.querySelector('.tag').textContent=label(p.category);
+ node.querySelector('.tag').textContent=pagePath(records,p.id).slice(0,-1).length?label(p.category)+' · '+pagePath(records,p.id).slice(0,-1).map(x=>x.title).join(' / '):label(p.category);
  node.querySelector('h3,h1').textContent=p.title||tr('Untitled','제목 없음');
  node.querySelector('time').textContent=when(p)
 }
@@ -473,7 +602,10 @@ function listing(){
   }
  }
  for(let k of ['list','grid'])$(k).setAttribute('aria-pressed',k===view);
- if(historyPage)timeline(posts);else{$('cards').className=view;$('cards').replaceChildren(...posts.map(card))}
+ if(historyPage)timeline(posts);
+ else if(!home){$('cards').className='treeMode';$('cards').replaceChildren(treeList(posts,posts.filter(p=>!p.parentId)))}
+ else{$('cards').className=view;$('cards').replaceChildren(...posts.map(card))}
+ document.querySelector('.views').hidden=!home;
  $('empty').hidden=!!posts.length;
  const states={writeup:['No write-ups yet','아직 작성한 Write-up이 없습니다'],awards:['No awards yet','아직 등록한 수상 내역이 없습니다'],bounty:['No bounties yet','아직 등록한 바운티가 없습니다'],other:['No other entries yet','아직 등록한 기타 이력이 없습니다']};
  $('emptyText').textContent=tr(...(states[cat]||(historyPage?['No highlights yet','아직 등록한 이력이 없습니다']:['No posts yet','아직 작성한 글이 없습니다'])));
@@ -507,7 +639,10 @@ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('sear
 if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&route==='write'){e.preventDefault();$('save').click()}
 });
 function render(changed=true){
-let [key,id]=location.hash.slice(1).split('/');if(key!=='post'&&key!=='write')id=null;
+let [key,id]=location.hash.slice(1).split('/');
+requestedParent=key==='new'?records.find(p=>p.id===id)||null:null;
+if(key==='new'){key='write';id=null}
+if(key!=='post'&&key!=='write')id=null;
 if(route==='write'&&changed&&sessionKey)stash();
 const askAdmin=key==='admin';
 if(askAdmin){
@@ -528,7 +663,7 @@ document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#'+(area(active?.cat
 document.title=(index?label(route):route==='write'?tr('Write','글쓰기'):active.title)+' · parkjunhyun';
 menusOff();
 if(index){if(changed)filter='';listing();if(route==='home')landscape()}
-else if(route==='post'){fillInfo($('reader'),active);drawDetails($('reader'),active);displayBody($('reader').querySelector('.prose'),active.html)}
+else if(route==='post'){fillInfo($('reader'),active);drawDetails($('reader'),active);displayBody($('reader').querySelector('.prose'),active.html);renderChildren(active)}
 else openEditor(changed);
 if(route!=='write')writeLabel();if(changed)window.scrollTo(0,0);
 }
@@ -585,12 +720,12 @@ function drawDetails(box,p){
 }
 function current(){
  let category=$('category').value;
- let p={title:$('title').value,category,html:paper.innerHTML,text:paper.innerText||paper.textContent};
+ let p={title:$('title').value,category,html:paper.innerHTML,text:paper.innerText||paper.textContent,parentId:$('parentPage').value||null};
  if(isEvent(category))for(let k of fieldIDs)if(k!=='refCode'||category==='bounty')p[k]=$(k).value.trim();
  return p
 }
 let draftType='blog';
-const draftKey=()=>editID?'draft'+editID:'new-'+draftType;
+const draftKey=()=>editID?'draft'+editID:'new-'+draftType+(draftParent?'-under-'+draftParent:'');
 const storageError=()=>notify(tr('Could not save locally. Download Markdown to keep a copy.','저장 공간이 부족하거나 차단됐어요. 마크다운으로 다운로드해 주세요.'));
 function stash(){
  clearTimeout(draftTimer);
@@ -599,18 +734,19 @@ function stash(){
 }
 function change(){dirty=true;clearTimeout(draftTimer);draftTimer=setTimeout(stash,700)}
 window.addEventListener('pagehide',stash);
-$('title').oninput=change;$('category').onchange=()=>{updateFields();change()};
+$('title').oninput=change;$('category').onchange=()=>{updateFields();parentOptions($('parentPage').value);change()};
 $('title').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();paper.focus()}};
 function openEditor(changed){
  if(changed){
   preview=false;editID=active?.id||'';
-  draftType=active?.category||filter||(previous==='history'?'awards':categories.includes(previous)?previous:'blog');
+  draftParent=requestedParent?.id||null;
+  draftType=active?.category||requestedParent?.category||filter||(previous==='history'?'awards':categories.includes(previous)?previous:'blog');
   let item=get(draftKey(),null)||active;
   $('title').value=item?.title||'';$('category').value=normalize(item?.category||draftType);
   for(let k of fieldIDs)$(k).value=item?.[k]||(k==='day'?isoDate(item?.time||Date.now()):'');
-  displayBody(paper,item?.html);held=null;dirty=false;
+  displayBody(paper,item?.html);held=null;dirty=false;parentOptions(item?.parentId||draftParent);
  }
- updateFields();toolbar();previewMode();
+ updateFields();if(!changed)parentOptions($('parentPage').value);toolbar();previewMode();
 }
 function previewMode(){
  $('peek').innerHTML=preview?icon('pen')+tr('Edit','편집'):icon('eye')+tr('Preview','미리보기');
@@ -629,7 +765,9 @@ $('save').onclick=async()=>{
   if(p.refUrl&&(!/^https?:[/][/]/i.test(p.refUrl)||!$('refUrl').checkValidity())){preview=false;previewMode();$('refUrl').focus();notify(tr('Use a full HTTP or HTTPS URL','http 또는 https로 시작하는 전체 주소를 입력해 주세요'));return}
  }
  if(!p.title.trim()){preview=false;previewMode();$('title').focus();notify(tr('Enter a title','제목을 입력해 주세요'));return}
- let id=editID||Date.now().toString(36),next=[{...p,id,time:active?.time||Date.now()},...records.filter(x=>x.id!==id)];
+ let id=editID||Date.now().toString(36),next;
+ try{next=changeTree(records,{...p,id,time:active?.time||Date.now()})}
+ catch(e){notify(tr('Choose a valid parent page in the same category.','같은 분류의 올바른 상위 페이지를 선택해 주세요.'));return}
  if(!confirm(tr('Publish this entry, including images, to the public GitHub repository and blog? Its Git history will remain.','이 글과 첨부 이미지를 GitHub 공개 저장소와 블로그에 올릴까요? 나중에 삭제해도 Git 기록에는 남습니다.')))return;
  stash();let draftId=draftKey();
  if(!await pushEntries(next,editID?'Update blog entry':'Publish blog entry'))return;
@@ -639,8 +777,9 @@ $('save').onclick=async()=>{
 $('edit').onclick=()=>{if(sessionKey&&active)location.hash='write/'+active.id};
 $('delete').onclick=async()=>{
  if(!sessionKey||busy||!active)return;
- if(!confirm(tr('Remove this entry from the public site? Its Git history will remain.','공개 사이트에서 이 기록을 지울까요? Git 기록에는 남습니다.')))return;
- let id=active.id,next=records.filter(p=>p.id!==id);
+ const hasChildren=records.some(p=>p.parentId===active.id);
+ if(!confirm(hasChildren?tr('Remove this page? Its subpages will move up one level. Git history remains.','이 페이지를 삭제할까요? 하위 페이지는 삭제하지 않고 한 단계 위로 이동합니다. Git 기록은 남습니다.'):tr('Remove this entry from the public site? Its Git history will remain.','공개 사이트에서 이 기록을 지울까요? Git 기록에는 남습니다.')))return;
+ let id=active.id,next=removePage(records,id);
  if(!await pushEntries(next,'Remove blog entry'))return;
  put('draft'+id,null);location.hash=back()
 };
@@ -650,6 +789,7 @@ $('clear').onclick=()=>{
  clearTimeout(draftTimer);put(draftKey(),null);openEditor(true);
 };
 function apply(cmd){
+ if(cmd==='page'){startChild();return}
  if(cmd==='image'){$('photo').click();return}
  paper.focus();
  if(['h2','h3','p','pre','blockquote'].includes(cmd))document.execCommand('formatBlock',false,cmd);
@@ -660,7 +800,7 @@ function toolbar(){
  const actions=[
  ['bold','<b>B</b>',tr('Bold','굵게')],['italic','<i>I</i>',tr('Italic','기울임')],null,
  ['p','¶',tr('Text','본문')],['h2','H₂',tr('Heading 2','제목 2')],['h3','H₃',tr('Heading 3','제목 3')],null,
- ['insertUnorderedList',icon('list'),tr('Bulleted list','글머리 목록')],['blockquote',icon('quote'),tr('Quote','인용문')],['pre',icon('code'),tr('Code block','코드 블록')],['image',icon('image'),tr('Image','이미지')]];
+ ['insertUnorderedList',icon('list'),tr('Bulleted list','글머리 목록')],['blockquote',icon('quote'),tr('Quote','인용문')],['pre',icon('code'),tr('Code block','코드 블록')],['image',icon('image'),tr('Image','이미지')],['page','⊞',tr('Add subpage','하위 페이지 추가')]];
  $('toolbox').replaceChildren();$('slash').replaceChildren();
  for(let a of actions){
  if(!a){$('toolbox').append(document.createElement('span'));continue}
@@ -774,7 +914,7 @@ async function api(path,key,body){
 }
 function parseEntries(rows){
  if(!Array.isArray(rows)||!rows.every(p=>p&&typeof p.title==='string'&&typeof p.html==='string'&&typeof p.id==='string'&&/^[a-zA-Z0-9_-]+$/.test(p.id)&&Object.hasOwn(types,p.category)&&Number.isFinite(p.time)))throw new Error('Invalid list');
- return rows
+ return validateTree(rows)
 }
 function encodeData(str){
  let bytes=new TextEncoder().encode(str),binary='';
@@ -815,6 +955,7 @@ $('authForm').onsubmit=async e=>{
 };
 async function pushEntries(next,message){
  if(!sessionKey||!revision||busy)return false;
+ try{validateTree(next)}catch(e){notify(tr('Invalid page hierarchy.','페이지 계층을 저장할 수 없습니다.'));return false}
  busy=true;
  $('pending').textContent=tr('Updating the blog…','GitHub에 반영하고 있어요…');
  $('pending').showModal();
