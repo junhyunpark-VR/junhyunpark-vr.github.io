@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-ebfYWu0Qkqt/67UHYOrzyavo/sUXL/RbtuxbMq27gkA='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-CqLMyg/AnVM1nKOh5WYPfVMcVazNARVwc9owvDlmzKo='; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark light"><title>parkjunhyun</title>
 <style>
 *{box-sizing:border-box}
@@ -276,6 +276,25 @@ button:disabled{opacity:.6;cursor:wait}
 #newTable label{display:flex;flex-direction:column;gap:8px;flex:1;font-size:15px;color:var(--sub)}
 #newTable input[type=number]{width:100%;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:7px;color:var(--fg)}
 #newTable .check{flex-direction:row;align-items:center;margin:16px 0 24px}#newTable .primary{width:100%}
+
+#tableTools{width:600px;align-items:center}
+#tableTools .tableColorLine{display:flex;align-items:center;flex-wrap:wrap;gap:10px;width:100%;padding:8px 6px 4px;border-top:1px solid var(--line)}
+#tableTools .colorGroup{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--sub)}
+#tableTools input[type=color]{padding:0;width:25px;height:25px;cursor:pointer;background:none;border:1px solid var(--line);border-radius:5px}
+#tableTools input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
+#tableTools input[type=color]::-webkit-color-swatch{border:0;border-radius:3px}
+#tableTools .hexInput{font:13px var(--mono);width:76px;min-width:0;background:var(--bg);border:1px solid var(--line);padding:5px 6px;border-radius:4px}
+#tableColorScope{font-size:13px;padding:6px 25px 6px 7px;border:1px solid var(--line);border-radius:5px;background:var(--panel);appearance:none}
+#tableTools #tableColorReset{font-size:13px;padding:6px}
+#tableGuides{position:fixed;inset:0;z-index:11;pointer-events:none}
+.tableResize{position:fixed;pointer-events:auto;touch-action:none;padding:0;border:0;border-radius:0;background:transparent;opacity:.2;transition:opacity .12s}
+.tableResize:hover,.tableResize:focus-visible{opacity:1}
+.tableResize.column{width:10px;cursor:col-resize}
+.tableResize.column:after{content:'';position:absolute;left:4px;top:0;bottom:0;width:2px;background:var(--blue)}
+.tableResize.row{height:10px;cursor:row-resize}
+.tableResize.row:after{content:'';position:absolute;top:4px;left:0;right:0;height:2px;background:var(--blue)}
+.tableResizing,.tableResizing *{user-select:none!important}
+@media(max-width:600px){#tableTools button{padding:5px 7px;font-size:13px}#tableTools .tableColorLine{gap:6px}#tableTools .hexInput{width:69px}#tableTools .colorGroup{font-size:12px}}
 </style>
 </head>
 <body>
@@ -354,7 +373,11 @@ button:disabled{opacity:.6;cursor:wait}
 <dialog id="newTable" aria-labelledby="tableTitle"><div class="row"><h2 id="tableTitle"></h2><button class="icon" id="tableCancel" data-i="x" aria-label="닫기"></button></div>
 <form id="tableForm"><div class="pair"><label><span id="tableRowsLabel"></span><input id="tableRows" type="number" min="1" step="1" value="3" required></label><label><span id="tableColsLabel"></span><input id="tableCols" type="number" min="1" step="1" value="2" required></label></div>
 <label class="check"><input id="tableHead" type="checkbox" checked><span id="tableHeadLabel"></span></label><button id="tableInsert" type="submit" class="primary"></button></form></dialog>
-<div id="tableTools" role="toolbar" aria-label="표 편집" hidden><button id="rowAdd"></button><button id="columnAdd"></button><button id="rowRemove"></button><button id="columnRemove"></button><button id="tableHeader"></button><button id="tableRemove"></button></div>
+<div id="tableTools" role="toolbar" aria-label="표 편집" hidden><button id="rowAdd"></button><button id="columnAdd"></button><button id="rowRemove"></button><button id="columnRemove"></button><button id="tableHeader"></button><button id="tableRemove"></button>
+<div class="tableColorLine"><span class="select"><select id="tableColorScope" aria-label="색상 적용 범위"><option value="cell">선택 셀</option><option value="row">선택 행</option><option value="column">선택 열</option><option value="table">전체 표</option></select><span data-i="down"></span></span>
+<label class="colorGroup"><span id="tableBackgroundLabel">배경색</span><input type="color" id="tableBackgroundColor" aria-label="배경색"><input type="text" id="tableBackgroundHex" class="hexInput" placeholder="자동" aria-label="배경색 HEX" maxlength="7" spellcheck="false"></label>
+<label class="colorGroup"><span id="tableTextLabel">글자색</span><input type="color" id="tableTextColor" aria-label="글자색"><input type="text" id="tableTextHex" class="hexInput" placeholder="자동" aria-label="글자색 HEX" maxlength="7" spellcheck="false"></label>
+<button id="tableColorReset">색상 초기화</button></div></div><div id="tableGuides" hidden></div>
 <div hidden id="mediaControls" role="toolbar" aria-label="사진 편집">
 <button id="mediaMove" draggable="true" aria-label="드래그해서 위치 이동">⠿</button><span class="sep"></span>
 <button id="mediaLeft" aria-label="왼쪽 정렬"><svg viewBox="0 0 24 24"><path d="M4 4v16M8 7h12M8 12h8M8 17h12"/></svg></button>
@@ -939,29 +962,144 @@ function makeTable(rows,cols,header,data){
  for(let y=0;y<rows;y++){const row=document.createElement('tr');for(let x=0;x<cols;x++)row.append(makeCell(header&&y===0,data?.[y]?.[x]||''));body.append(row)}
  return table
 }
+function tableColor(value){
+ if(typeof value!=='string')return '';
+ let hex=value.trim();if(/^#[\da-f]{3}$/i.test(hex))hex='#'+[...hex.slice(1)].map(c=>c+c).join('');
+ return /^#[\da-f]{6}$/i.test(hex)?hex.toLowerCase():''
+}
+function tableDimension(value,min){
+ if(value===null||value===undefined||value==='')return null;
+ const n=Number(value);return Number.isFinite(n)?Math.min(10000,Math.max(min,Math.round(n))):null
+}
+function tableColumns(table){
+ const count=Math.max(1,...[...table.rows].map(r=>r.cells.length));
+ let group=table.querySelector(':scope > colgroup');
+ if(!group){group=document.createElement('colgroup');table.prepend(group)}
+ while(group.children.length<count)group.append(document.createElement('col'));
+ while(group.children.length>count)group.lastElementChild.remove();
+ return [...group.children]
+}
+function layoutTable(table){
+ const cols=tableColumns(table),fixed=cols.some(c=>tableDimension(c.dataset.width,48)!==null);
+ if(fixed){
+  let total=0;
+  for(const c of cols){const w=tableDimension(c.dataset.width,48)||110;c.dataset.width=w;c.style.width=w+'px';total+=w}
+  table.style.width=total+'px';table.style.minWidth=total+'px'
+ }else{table.style.width='100%';table.style.minWidth=Math.max(320,cols.length*110)+'px'}
+ for(const row of table.rows){const h=tableDimension(row.dataset.height,28);if(h!==null){row.dataset.height=h;row.style.height=h+'px'}else row.style.removeProperty('height')}
+ for(const cell of table.querySelectorAll('th,td')){
+  for(const [attr,property] of [['bg','background-color'],['fg','color']]){const color=tableColor(cell.dataset[attr]);if(color){cell.dataset[attr]=color;cell.style.setProperty(property,color)}else{delete cell.dataset[attr];cell.style.removeProperty(property)}}
+ }
+}
+
 function prepareTables(root,editable){
  for(const table of root.querySelectorAll('table')){
   let wrapper=table.parentElement?.classList.contains('tableWrap')?table.parentElement:null;
   if(!wrapper){wrapper=document.createElement('div');wrapper.className='tableWrap';table.replaceWith(wrapper);wrapper.append(table)}
   wrapper.contentEditable='false';wrapper.className='tableWrap';
-  table.style.minWidth=Math.max(320,Math.max(1,...[...table.rows].map(r=>r.cells.length))*110)+'px';
+  layoutTable(table);
   for(const cell of table.querySelectorAll('th,td')){cell.contentEditable=editable?'true':'false';if(editable)cell.tabIndex=0;cell.classList.remove('activeCell')}
  }
 }
 let activeCell=null,tableRange=null;
 const tableTools=$('tableTools');
+let tableDrag=null;
+
+const tableGuides=$('tableGuides');
+function hideTableGuides(){tableGuides.hidden=true;tableDrag=null;document.body.classList.remove('tableResizing')}
+function drawTableGuides(){
+ if(!activeCell||preview||$('editor').hidden){hideTableGuides();return}
+ const table=activeCell.closest('table'),wrap=table.parentElement,rect=table.getBoundingClientRect(),clip=wrap.getBoundingClientRect();
+ tableGuides.hidden=false;
+ const cols=tableColumns(table),rows=[...table.rows],top=Math.max(0,rect.top,clip.top),bottom=Math.min(innerHeight,rect.bottom,clip.bottom);
+ const left=Math.max(0,rect.left,clip.left),right=Math.min(innerWidth,rect.right,clip.right);
+ const keys=new Set();
+ function handle(kind,index,position){
+  const key=kind+'-'+index;keys.add(key);let el=tableGuides.querySelector('[data-key="'+key+'"]');
+  if(!el){el=document.createElement('button');el.type='button';el.dataset.key=key;el.className='tableResize '+kind;el.onpointerdown=e=>startTableResize(e,kind,index);el.onpointermove=dragTableResize;el.onpointerup=endTableResize;el.onpointercancel=endTableResize;
+   el.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const delta=['ArrowRight','ArrowDown'].includes(e.key)?8:-8;resizeTableBy(table,kind,index,delta);change();updateTableTools()};tableGuides.append(el)}
+  el.setAttribute('aria-label',tr((kind==='column'?'Resize column ':'Resize row ')+(index+1),(index+1)+(kind==='column'?'열 너비 조절':'행 높이 조절')));
+  if(kind==='column'){Object.assign(el.style,{left:(position-5)+'px',top:top+'px',height:Math.max(0,bottom-top)+'px'});el.hidden=bottom<=top||position<left||position>right}
+  else{Object.assign(el.style,{left:left+'px',top:(position-5)+'px',width:Math.max(0,right-left)+'px'});el.hidden=right<=left||position<top||position>bottom}
+ }
+ if(rows[0])for(let i=0;i<cols.length;i++){const cell=rows[0].cells[i];if(cell)handle('column',i,cell.getBoundingClientRect().right)}
+ rows.forEach((r,i)=>handle('row',i,r.getBoundingClientRect().bottom));
+ for(const el of [...tableGuides.children])if(!keys.has(el.dataset.key))el.remove()
+}
+function fixColumnWidths(table){
+ const cols=tableColumns(table),cells=[...table.rows[0].cells];
+ cells.forEach((cell,i)=>{cols[i].dataset.width=tableDimension(cell.getBoundingClientRect().width,48)||110});layoutTable(table)
+}
+function resizeTableBy(table,kind,index,delta){
+ if(kind==='column'){fixColumnWidths(table);const col=tableColumns(table)[index];col.dataset.width=tableDimension(Number(col.dataset.width)+delta,48)}
+ else{const row=table.rows[index];row.dataset.height=tableDimension(row.getBoundingClientRect().height+delta,28)}
+ layoutTable(table)
+}
+function startTableResize(e,kind,index){
+ if(!activeCell)return;e.preventDefault();e.stopPropagation();
+ const table=activeCell.closest('table');if(kind==='column')fixColumnWidths(table);
+ const size=kind==='column'?Number(tableColumns(table)[index].dataset.width):table.rows[index].getBoundingClientRect().height;
+ tableDrag={table,kind,index,size,x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);document.body.classList.add('tableResizing');
+}
+function dragTableResize(e){
+ if(!tableDrag)return;const {table,kind,index,size,x,y}=tableDrag;
+ const value=tableDimension(size+(kind==='column'?e.clientX-x:e.clientY-y),kind==='column'?48:28);
+ if(kind==='column')tableColumns(table)[index].dataset.width=value;else table.rows[index].dataset.height=value;
+ layoutTable(table);updateTableTools()
+}
+function endTableResize(){if(!tableDrag)return;tableDrag=null;document.body.classList.remove('tableResizing');change();updateTableTools()}
+function colorTargets(){
+ if(!activeCell)return [];
+ const table=activeCell.closest('table'),scope=$('tableColorScope').value;
+ if(scope==='table')return [...table.querySelectorAll('th,td')];
+ if(scope==='row')return [...activeCell.parentElement.cells];
+ if(scope==='column')return [...table.rows].map(r=>r.cells[activeCell.cellIndex]).filter(Boolean);
+ return [activeCell]
+}
+function syncTableColors(){
+ if(!activeCell)return;
+ for(const [type,attr] of [['Background','bg'],['Text','fg']]){
+  const value=tableColor(activeCell.dataset[attr]),hex=$('table'+type+'Hex'),picker=$('table'+type+'Color');
+  if(document.activeElement!==hex)hex.value=value;
+  if(document.activeElement!==picker)picker.value=value||(type==='Background'?(light?'#ffffff':'#151e2e'):(light?'#112444':'#eff4fd'));
+ }
+}
+function applyTableColor(attr,value){
+ const color=tableColor(value);if(!color)return false;
+ for(const cell of colorTargets())cell.dataset[attr]=color;
+ if(activeCell){layoutTable(activeCell.closest('table'));change();syncTableColors()}return true
+}
+for(const [type,attr] of [['Background','bg'],['Text','fg']]){
+ $('table'+type+'Color').oninput=e=>applyTableColor(attr,e.target.value);
+ $('table'+type+'Hex').onchange=e=>{if(!applyTableColor(attr,e.target.value)){syncTableColors();notify(tr('Enter a HEX color such as #336699.','#336699 형식의 색상을 입력해 주세요.'))}};
+ $('table'+type+'Hex').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}}
+}
+$('tableColorReset').onclick=()=>{for(const cell of colorTargets()){delete cell.dataset.bg;delete cell.dataset.fg}if(activeCell){layoutTable(activeCell.closest('table'));change();syncTableColors()}};
+$('tableColorScope').onchange=syncTableColors;
+function tableDesignLabels(){
+ $('tableBackgroundLabel').textContent=tr('Background','배경색');$('tableTextLabel').textContent=tr('Text','글자색');$('tableColorReset').textContent=tr('Reset colors','색상 초기화');
+ titleOf($('tableColorScope'),tr('Apply colors to','색상 적용 범위'));
+ const values={cell:tr('Cell','선택 셀'),row:tr('Row','선택 행'),column:tr('Column','선택 열'),table:tr('Table','전체 표')};
+ for(const option of $('tableColorScope').options)option.textContent=values[option.value];
+ for(const [type,name] of [['Background',tr('Background','배경색')],['Text',tr('Text','글자색')]]){titleOf($('table'+type+'Color'),name);titleOf($('table'+type+'Hex'),name+' HEX')}
+}
+
 function tableLabels(){
+ tableDesignLabels();
  for(const [id,en,koText] of [['rowAdd','Add row','행 추가'],['columnAdd','Add column','열 추가'],['rowRemove','Delete row','행 삭제'],['columnRemove','Delete column','열 삭제'],['tableHeader','Header row','제목 행'],['tableRemove','Delete table','표 삭제']])$(id).textContent=tr(en,koText);
  $('tableTitle').textContent=tr('Insert table','표 만들기');$('tableRowsLabel').textContent=tr('Rows','행 수');$('tableColsLabel').textContent=tr('Columns','열 수');$('tableHeadLabel').textContent=tr('Use first row as header','첫 번째 행을 제목으로');$('tableInsert').textContent=tr('Insert','만들기');
 }
-function clearTable(){if(activeCell)activeCell.classList.remove('activeCell');activeCell=null;tableTools.hidden=true}
+function clearTable(){if(activeCell)activeCell.classList.remove('activeCell');activeCell=null;tableTools.hidden=true;hideTableGuides()}
 function updateTableTools(){
  if(!activeCell||!paper.contains(activeCell)||preview||$('editor').hidden){clearTable();return}
  const r=activeCell.closest('table').getBoundingClientRect();
- if(r.bottom<0||r.top>innerHeight){tableTools.hidden=true;return}
- tableLabels();tableTools.hidden=false;const w=Math.min(560,innerWidth-16);
+ if(r.bottom<0||r.top>innerHeight){tableTools.hidden=true;tableGuides.hidden=true;return}
+ tableLabels();tableTools.hidden=false;const w=Math.min(620,innerWidth-16);
  Object.assign(tableTools.style,{width:w+'px',left:Math.max(8,Math.min(innerWidth-w-8,r.left))+'px',top:Math.max(8,Math.min(innerHeight-45,r.top-44))+'px'});
- $('tableHeader').setAttribute('aria-pressed',!!activeCell.closest('table').rows[0].querySelector('th'))
+ $('tableHeader').setAttribute('aria-pressed',!!activeCell.closest('table').rows[0].querySelector('th'));
+ const toolsHeight=tableTools.getBoundingClientRect().height;
+ tableTools.style.top=Math.max(8,Math.min(innerHeight-toolsHeight-8,r.top-toolsHeight-8))+'px';
+ syncTableColors();drawTableGuides()
 }
 function focusCell(cell){
  if(!cell)return;clearTable();activeCell=cell;cell.classList.add('activeCell');cell.focus();
@@ -970,8 +1108,8 @@ function focusCell(cell){
 function selectCell(cell){if(activeCell!==cell){clearTable();activeCell=cell;cell.classList.add('activeCell')}updateTableTools()}
 paper.addEventListener('focusin',e=>{const c=e.target.closest('th,td');if(c)selectCell(c)});
 paper.addEventListener('click',e=>{const c=e.target.closest('th,td');if(c)selectCell(c);else clearTable()});
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('td,th,#tableTools,#newTable'))clearTable()});
-tableTools.onmousedown=e=>e.preventDefault();
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('td,th,#tableTools,#newTable,#tableGuides'))clearTable()});
+tableTools.onmousedown=e=>{if(!e.target.closest('input,select,label'))e.preventDefault()};
 window.addEventListener('scroll',updateTableTools,true);window.addEventListener('resize',updateTableTools);
 function insertTableDialog(){
  const sel=getSelection();tableRange=sel.rangeCount&&paper.contains(sel.anchorNode)?sel.getRangeAt(0).cloneRange():null;
@@ -1004,6 +1142,8 @@ $('rowAdd').onclick=()=>{
 $('columnAdd').onclick=()=>{
  if(!activeCell)return;const table=activeCell.closest('table'),index=activeCell.cellIndex;
  for(const row of table.rows){const cell=makeCell(!!row.querySelector('th'));row.insertBefore(cell,row.cells[index+1]||null)}
+ const group=table.querySelector(':scope > colgroup');
+ if(group){const col=document.createElement('col'),width=group.children[index]?.dataset.width;if(width)col.dataset.width=width;group.insertBefore(col,group.children[index+1]||null)}
  const cell=activeCell.parentElement.cells[index+1];finishTableEdit(table,cell)
 };
 function removeActiveTable(){
@@ -1019,11 +1159,12 @@ $('rowRemove').onclick=()=>{
 $('columnRemove').onclick=()=>{
  if(!activeCell)return;const table=activeCell.closest('table'),index=activeCell.cellIndex,row=activeCell.parentElement;
  if(row.cells.length===1){removeActiveTable();return}
+ table.querySelector(':scope > colgroup')?.children[index]?.remove();
  for(const r of table.rows)r.cells[index]?.remove();finishTableEdit(table,row.cells[Math.min(index,row.cells.length-1)])
 };
 $('tableHeader').onclick=()=>{
  if(!activeCell)return;const table=activeCell.closest('table'),first=table.rows[0],useHeader=!first.querySelector('th'),index=activeCell.cellIndex,rowIndex=activeCell.parentElement.rowIndex;
- for(const cell of [...first.cells]){const replacement=document.createElement(useHeader?'th':'td');replacement.innerHTML=cell.innerHTML;cell.replaceWith(replacement)}
+ for(const cell of [...first.cells]){const replacement=document.createElement(useHeader?'th':'td');replacement.innerHTML=cell.innerHTML;for(const key of ['bg','fg'])if(cell.dataset[key])replacement.dataset[key]=cell.dataset[key];cell.replaceWith(replacement)}
  finishTableEdit(table,table.rows[rowIndex].cells[index])
 };
 function pasteIntoTable(cell,grid){
@@ -1046,11 +1187,14 @@ paper.addEventListener('keydown',e=>{
 function displayBody(target,html){
  const t=document.createElement('template');t.innerHTML=html||'';
  for(let node of [...t.content.querySelectorAll('*')]){
-  if(!/^(P|H2|H3|PRE|BR|CODE|DIV|B|I|STRONG|EM|UL|OL|LI|BLOCKQUOTE|IMG|FIGURE|FIGCAPTION|TABLE|TBODY|THEAD|TFOOT|TR|TH|TD|CAPTION|U|S|SPAN|STRIKE)$/.test(node.tagName)){node.replaceWith(document.createTextNode(node.textContent));continue}
+  if(!/^(P|H2|H3|PRE|BR|CODE|DIV|B|I|STRONG|EM|UL|OL|LI|BLOCKQUOTE|IMG|FIGURE|FIGCAPTION|TABLE|COLGROUP|COL|TBODY|THEAD|TFOOT|TR|TH|TD|CAPTION|U|S|SPAN|STRIKE)$/.test(node.tagName)){node.replaceWith(document.createTextNode(node.textContent));continue}
   const tableWrapper=node.classList.contains('tableWrap')&&node.querySelector(':scope > table');
-  let src=node.getAttribute('src')||'',alt=node.getAttribute('alt')||'',width=node.getAttribute('data-width'),align=node.getAttribute('data-align');
+  let src=node.getAttribute('src')||'',alt=node.getAttribute('alt')||'',width=node.getAttribute('data-width'),align=node.getAttribute('data-align'),height=node.getAttribute('data-height'),bg=node.getAttribute('data-bg'),fg=node.getAttribute('data-fg');
   for(let attr of [...node.attributes])node.removeAttribute(attr.name);
   if(tableWrapper)node.className='tableWrap';
+  if(node.tagName==='COL'&&tableDimension(width,48)!==null)node.dataset.width=tableDimension(width,48);
+  if(node.tagName==='TR'&&tableDimension(height,28)!==null)node.dataset.height=tableDimension(height,28);
+  if(node.tagName==='TD'||node.tagName==='TH'){if(tableColor(bg))node.dataset.bg=tableColor(bg);if(tableColor(fg))node.dataset.fg=tableColor(fg)}
   if(node.tagName==='FIGURE'){node.dataset.width=mediaWidth(width);node.dataset.align=mediaAlignment(align)}
   if(node.tagName==='IMG'){if(/^data:image\/(png|jpeg|webp|gif);base64,/i.test(src)){node.src=src;node.alt=alt}else node.remove()}
  }
@@ -1324,6 +1468,10 @@ function markdown(n){
  case 'LI':return '- '+s.trim()+'\n';
  case 'UL':case 'OL':return '\n\n'+s+'\n';
  case 'TABLE':{
+  if(n.querySelector('[data-width],[data-height],[data-bg],[data-fg]')){
+   const copy=n.cloneNode(true);for(const el of [copy,...copy.querySelectorAll('*')]){el.removeAttribute('contenteditable');el.removeAttribute('tabindex');el.removeAttribute('class')}
+   return '\n\n'+copy.outerHTML+'\n\n'
+  }
   const lines=[...n.rows].map(row=>'| '+[...row.cells].map(cell=>markdown(cell).trim().replace(/\|/g,'\\|').replace(/\n/g,'<br>')).join(' | ')+' |');
   if(lines.length)lines.splice(1,0,'| '+Array(n.rows[0].cells.length).fill('---').join(' | ')+' |');return '\n\n'+lines.join('\n')+'\n\n'
  }
