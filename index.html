@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-waeMjfJDmS/+3HgekDvIidFyNQ81XAFq80RKlfWMlCE='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-4Oq8NBs8UiN8mT8wBSduNFL4knBSNj/OPek18W35rNM='; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark light"><title>parkjunhyun</title>
 <style>
 *{box-sizing:border-box}
@@ -337,6 +337,9 @@ body.selectingCells .tableResize{pointer-events:none}
 #body .tableWrap caption:empty.captionOpen{display:table-caption}
 .prose .tableWrap caption{padding:7px 4px;font-size:13px}
 #body h1,#reader .prose h1,#preview .prose h1{font-size:1.85em;line-height:1.4;margin:0 0 .7em;padding:0;border:0}
+#axisMenu{position:fixed;z-index:18;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:9px;box-shadow:0 5px 22px #0004;padding:4px;min-width:156px}
+#axisMenu button{display:flex;width:100%;justify-content:flex-start;padding:8px 12px;font-size:14px;border-radius:5px}
+#axisMenu button:hover,#axisMenu button:focus-visible,#tableStructure :is(#rowRemove,#columnRemove):hover{color:#ed7373;background:#eb56561a}
 </style>
 </head>
 <body>
@@ -1351,12 +1354,14 @@ function tableLabels(){
  for(const [id,en,koText] of [['rowAdd','Add row','행 추가'],['columnAdd','Add column','열 추가'],['rowRemove','Delete row','행 삭제'],['columnRemove','Delete column','열 삭제'],['tableHeader','Header row','제목 행'],['tableRemove','Delete table','표 삭제']])$(id).textContent=tr(en,koText);
  $('tableTitle').textContent=tr('Insert table','표 만들기');$('tableRowsLabel').textContent=tr('Rows','행 수');$('tableColsLabel').textContent=tr('Columns','열 수');$('tableHeadLabel').textContent=tr('Use first row as header','첫 번째 행을 제목으로');$('tableInsert').textContent=tr('Insert','만들기');
 }
-function clearTable(){structure.hidden=colors.hidden=borders.hidden=true;if(activeCell)activeCell.classList.remove('activeCell');activeCell=null;tableTools.hidden=true;hideTableGuides();resetTableSelection()}
+function clearTable(){hideAxisMenu();structure.hidden=colors.hidden=borders.hidden=true;if(activeCell)activeCell.classList.remove('activeCell');activeCell=null;tableTools.hidden=true;hideTableGuides();resetTableSelection()}
 function updateTableTools(){
  if(!activeCell||!paper.contains(activeCell)||preview||$('editor').hidden){clearTable();return}
  const r=activeCell.closest('table').getBoundingClientRect();
  if(r.bottom<0||r.top>innerHeight){tableTools.hidden=true;tableGuides.hidden=true;return}
  tableLabels();tableTools.hidden=false;
+ const selectedRect=selectionInfo()?.rect;
+ if(selectedRect){$('rowRemove').textContent=deleteLabel('row',selectedRect);$('columnRemove').textContent=deleteLabel('column',selectedRect)}
  borderLabels();structureBtn.textContent=tr('Rows & columns','행·열')+' ⌄';colorBtn.textContent=tr('Color','색상')+' ⌄';
  structureBtn.setAttribute('aria-pressed',!structure.hidden);colorBtn.setAttribute('aria-pressed',!colors.hidden);
  $('tableMerge').hidden=!$('tableSplit').disabled&&$('tableMerge').disabled;
@@ -1376,7 +1381,7 @@ function focusCell(cell){
 function selectCell(cell){if(activeCell!==cell){if(activeCell)activeCell.classList.remove('activeCell');tableSelection=null;activeCell=cell;cell.classList.add('activeCell')}paintTableSelection();updateTableTools()}
 paper.addEventListener('focusin',e=>{const c=e.target.closest('th,td');if(c)selectCell(c)});
 
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('td,th,caption,#tableTools,#newTable,#tableGuides'))clearTable()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('td,th,caption,#tableTools,#newTable,#tableGuides,#axisMenu'))clearTable()});
 tableTools.onmousedown=e=>{if(!e.target.closest('input,select,label'))e.preventDefault()};
 window.addEventListener('scroll',updateTableTools,true);window.addEventListener('resize',updateTableTools);
 function insertTableDialog(){
@@ -1403,8 +1408,40 @@ $('tableForm').onsubmit=e=>{
  $('newTable').close();insertGrid({rows:Array.from({length:rows},()=>Array(cols).fill('')),header:$('tableHead').checked})
 };
 function finishTableEdit(table,cell){prepareTables(paper,true);change();focusCell(cell);updateTableTools()}
-function editTableAxis(axis,remove){
- const info=selectionInfo();if(!info)return;
+const axisMenu=document.createElement('div');axisMenu.id='axisMenu';axisMenu.hidden=true;document.body.append(axisMenu);
+function deleteLabel(axis,rect){
+ const row=axis==='row',start=(row?rect.r0:rect.c0)+1,end=(row?rect.r1:rect.c1)+1;
+ const range=start===end?String(start):start+'–'+end;
+ return tr('Delete '+(row?'row':'column')+(start===end?' ':'s ')+range,range+(row?'행':'열')+' 삭제')
+}
+function hideAxisMenu(){axisMenu.hidden=true}
+document.addEventListener('pointerdown',e=>{if(!axisMenu.contains(e.target))hideAxisMenu()},true);
+document.addEventListener('keydown',e=>{if(!axisMenu.hidden){if(e.key==='Escape')e.preventDefault();if(e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' ')hideAxisMenu()}},true);
+window.addEventListener('scroll',hideAxisMenu,true);window.addEventListener('resize',hideAxisMenu);window.addEventListener('blur',hideAxisMenu);
+axisMenu.onmousedown=e=>e.preventDefault();
+paper.addEventListener('contextmenu',e=>{
+ const cell=e.target.closest('td,th');if(!cell||e.shiftKey)return;
+ e.preventDefault();
+ const table=cell.closest('table');
+ const multi=tableSelection&&cell.classList.contains('selectedCell');
+ if(!multi){resetTableSelection();selectCell(cell)}
+ const info=selectionInfo();if(!info||info.table!==table)return;
+ let rect=info.rect;
+ if(!multi){
+  const item=info.model.origins.find(p=>p.cell===cell);
+  const hit=(nodes,i,n,v,edge)=>{for(let j=i;j<i+n;j++)if(v<nodes[j].getBoundingClientRect()[edge])return j;return i+n-1};
+  const row=hit(table.rows,item.r,item.rs,e.clientY,'bottom'),col=hit(tableColumns(table),item.c,item.cs,e.clientX,'right');
+  rect={r0:row,r1:row,c0:col,c1:col}
+ }
+ axisMenu.replaceChildren();
+ for(const axis of ['row','column']){
+  const btn=document.createElement('button');btn.type='button';btn.textContent=deleteLabel(axis,rect);
+  btn.onclick=()=>{hideAxisMenu();if(activeCell?.closest('table')===table)editTableAxis(axis,true,rect)};axisMenu.append(btn)
+ }
+ axisMenu.hidden=false;axisMenu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-axisMenu.offsetWidth-6))+'px';axisMenu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-axisMenu.offsetHeight-6))+'px'
+});
+function editTableAxis(axis,remove,rect){
+ const info=selectionInfo();if(!info)return;if(rect)info.rect=rect;
  const at=axis==='row'?(remove?info.rect.r0:info.rect.r1+1):(remove?info.rect.c0:info.rect.c1+1);
  const count=remove?(axis==='row'?info.rect.r1-info.rect.r0+1:info.rect.c1-info.rect.c0+1):1;
  const model=transformAxis(info.model,axis,at,count,remove);
@@ -1414,14 +1451,19 @@ function editTableAxis(axis,remove){
   if(group){if(remove){for(let i=0;i<count;i++)group.children[at]?.remove()}
    else{const col=document.createElement('col'),width=group.children[Math.max(0,at-1)]?.dataset.width;if(width)col.dataset.width=width;group.insertBefore(col,group.children[at]||null)}}
  }
- if(remove&&axis==='row'&&at===0)model.header=false;
+ if(remove&&axis==='row'&&at===0){
+  model.header=false;
+  for(const p of model.origins)if(p.cell.tagName==='TH'){
+   const td=document.createElement('td');Object.assign(td.dataset,p.cell.dataset);td.append(...p.cell.childNodes);p.cell=td
+  }
+ }
  const next=renderTableModel(info.table,model),r=Math.min(info.rect.r0,next.rows-1),c=Math.min(info.rect.c0,next.columns-1);
  finishTableEdit(info.table,next.grid[r][c].cell)
 }
 $('rowAdd').onclick=()=>editTableAxis('row',false);$('columnAdd').onclick=()=>editTableAxis('column',false);
 $('rowRemove').onclick=()=>editTableAxis('row',true);$('columnRemove').onclick=()=>editTableAxis('column',true);
 function removeActiveTable(){
- if(!activeCell)return;const wrap=activeCell.closest('.tableWrap');let next=wrap.nextElementSibling;
+ if(!activeCell||!confirm(tr('Delete the entire table, including its contents and caption?','표 전체와 안에 있는 내용, 캡션을 모두 삭제할까요?')))return;const wrap=activeCell.closest('.tableWrap');let next=wrap.nextElementSibling;
  if(!next||next.classList.contains('tableWrap')||next.tagName==='FIGURE'){next=document.createElement('p');next.append(document.createElement('br'));wrap.after(next)}
  clearTable();wrap.remove();paper.focus();const r=document.createRange();r.selectNodeContents(next);r.collapse(true);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);change()
 }
