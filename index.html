@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-Xi+Fp3WPYoc0cBc//oklb47nte7XbIrnC00sn01YxJ4='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-ebfYWu0Qkqt/67UHYOrzyavo/sUXL/RbtuxbMq27gkA='; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark light"><title>parkjunhyun</title>
 <style>
 *{box-sizing:border-box}
@@ -919,7 +919,7 @@ function parseTableText(text){
    const rows=[header,...lines.slice(2).filter(l=>l.trim()).map(splitTableRow)];return {rows,header:true}
   }
  }
- if(text.includes('\t'))return {rows:lines.map(l=>l.split('\t')),header:false};
+ if(text.includes('\t'))return {rows:text.replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n').map(l=>l.split('\t')),header:false};
  return null
 }
 function parseClipboardTable(data){
