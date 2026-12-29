@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-4Oq8NBs8UiN8mT8wBSduNFL4knBSNj/OPek18W35rNM='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-R9oOTlpAG8AY+mXAlJmHFmQHFclo4EOIK9+GNWNqJ3U='; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark light"><title>parkjunhyun</title>
 <style>
 *{box-sizing:border-box}
@@ -340,6 +340,7 @@ body.selectingCells .tableResize{pointer-events:none}
 #axisMenu{position:fixed;z-index:18;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:9px;box-shadow:0 5px 22px #0004;padding:4px;min-width:156px}
 #axisMenu button{display:flex;width:100%;justify-content:flex-start;padding:8px 12px;font-size:14px;border-radius:5px}
 #axisMenu button:hover,#axisMenu button:focus-visible,#tableStructure :is(#rowRemove,#columnRemove):hover{color:#ed7373;background:#eb56561a}
+#body :is(h1,h2,h3) span{font-size:inherit!important;font-weight:inherit!important;line-height:inherit!important}
 </style>
 </head>
 <body>
@@ -1759,9 +1760,39 @@ function headingShortcut(withSpace){
  if(!match)return false;
  changingHeading=true;
  try{
-  ctx.sel.removeAllRanges();ctx.sel.addRange(ctx.prefix);
-  document.execCommand('formatBlock',false,'h'+match[1].length);
-  if(ctx.sel.toString().replace(/[\u200b\ufeff]/g,'')===ctx.text)document.execCommand('delete');
+  const tag='h'+match[1].length;
+  const {block,sel,prefix}=ctx;
+  if(block!==paper&&!block.querySelector('figure,table,div,p,h1,h2,h3,pre,ul,ol')&&!block.querySelector('br:not(:last-child)')){
+   // Select just the marker text, without a block boundary or an inline wrapper.
+   const walker=document.createTreeWalker(block,NodeFilter.SHOW_TEXT);
+   let first=walker.nextNode();while(first&&!first.length)first=walker.nextNode();
+   if(!first)return false;
+   prefix.setStart(first,0);
+   sel.removeAllRanges();sel.addRange(prefix);
+   document.execCommand('delete');
+   if(!block.matches(tag))document.execCommand('formatBlock',false,tag);
+  }else{
+   sel.removeAllRanges();sel.addRange(prefix);
+   document.execCommand('formatBlock',false,tag);
+   const node=sel.anchorNode;
+   const heading=(node?.nodeType===1?node:node?.parentElement)?.closest(tag);
+   if(!heading)return false;
+   const walker=document.createTreeWalker(heading,NodeFilter.SHOW_TEXT);
+   const range=document.createRange();let rest=ctx.text.length,n=walker.nextNode();
+   if(!n)return false;
+   range.setStart(n,0);
+   while(n&&rest>n.length){rest-=n.length;n=walker.nextNode()}
+   if(!n)return false;
+   range.setEnd(n,rest);
+   if(range.toString()!==ctx.text)return false;
+   sel.removeAllRanges();sel.addRange(range);document.execCommand('delete')
+  }
+  const anchor=sel.anchorNode;
+  const heading=(anchor?.nodeType===1?anchor:anchor?.parentElement)?.closest(tag);
+  if(heading)for(const span of heading.querySelectorAll('span[style]')){
+   for(const key of ['font-size','font-weight','line-height'])span.style.removeProperty(key);
+   if(!span.style.length)span.removeAttribute('style')
+  }
   change();return true
  }finally{changingHeading=false}
 }
