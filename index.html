@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-R9oOTlpAG8AY+mXAlJmHFmQHFclo4EOIK9+GNWNqJ3U='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; img-src data: blob:; style-src 'unsafe-inline'; script-src 'sha256-HYuUYmG5UzpTW1cdWLkASWLTRIj+27SxTOcYunTurWk='; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark light"><title>parkjunhyun</title>
 <style>
 *{box-sizing:border-box}
@@ -113,7 +113,15 @@ input::placeholder,[data-tip]:empty:before{color:var(--dim);opacity:.8}
 .prose pre,.prose code{background:var(--raised);font:15px/1.65 var(--mono);border-radius:8px}
 .prose code{padding:2px 6px;border:1px solid var(--line);color:var(--blue);font-size:.91em;border-radius:5px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .prose pre code{padding:0;border:0;color:inherit;font-size:inherit;background:transparent}
-.prose pre{padding:18px;white-space:pre;overflow:auto}
+.prose pre{padding:22px 24px;white-space:pre;overflow:auto;tab-size:4;font-size:14.5px;line-height:1.7;background:var(--codebg);border:1px solid var(--line);color:var(--codefg)}
+:root{--codebg:#141a25;--codefg:#d8dee9;--ckey:#6cb6f5;--cstr:#a3cf7f;--cnum:#cf9bea;--cfun:#f28b9c;--ccom:#8492a6;--cpre:#e8b86d}
+:root.light{--codebg:#f6f7f9;--codefg:#27303f;--ckey:#0071a6;--cstr:#4d7300;--cnum:#99005c;--cfun:#c22f49;--ccom:#617083;--cpre:#8a5a1c}
+::highlight(code-key){color:var(--ckey)}
+::highlight(code-str){color:var(--cstr)}
+::highlight(code-num){color:var(--cnum)}
+::highlight(code-fun){color:var(--cfun)}
+::highlight(code-com){color:var(--ccom)}
+::highlight(code-pre){color:var(--cpre)}
 .prose img{max-width:100%;height:auto;border-radius:6px;display:block;margin:14px auto}
 #body{min-height:36vh;padding:24px 0}
 [data-tip]:empty:before{content:attr(data-tip);pointer-events:none}
@@ -943,6 +951,91 @@ function insertMedia(file){
  };
  reader.readAsDataURL(file)
 }
+
+/* Code colors use the CSS Custom Highlight API, so saved HTML and the caret are never touched. */
+const codeWords={
+ c:'auto break case char class const continue default delete do double else enum extern false float for goto if inline int long namespace new nullptr private protected public register return short signed sizeof static struct switch template this true typedef union unsigned using virtual void volatile while bool size_t ssize_t int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t NULL',
+ py:'and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield',
+ js:'async await break case catch class const continue default delete do else export extends false finally for function if import in instanceof let new null of return static super switch this throw true try typeof undefined var void while yield',
+ sh:'if then else elif fi for in do done while until case esac function return export local'
+};
+for(const k in codeWords)codeWords[k]=new Set(codeWords[k].split(' '));
+const codeRules={
+ c:/(?<com>\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|(?<pre>^[ \t]*#[ \t]*\w+)|(?<str>"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<=#[ \t]*include[ \t]*)<[^>\n]+>)|(?<num>\b(?:0x[\da-f]+|\d+(?:\.\d+)?)[ulf]*\b)|(?<word>[A-Za-z_]\w*)/gim,
+ py:/(?<com>#[^\n]*)|(?<pre>^[ \t]*@[\w.]+)|(?<str>\b[rbfu]{0,2}(?:"{3}[\s\S]*?(?:"{3}|$(?![\s\S]))|'{3}[\s\S]*?(?:'{3}|$(?![\s\S]))|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|"{3}[\s\S]*?(?:"{3}|$(?![\s\S]))|'{3}[\s\S]*?(?:'{3}|$(?![\s\S]))|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(?<num>\b(?:0x[\da-f]+|\d+(?:\.\d+)?)\b)|(?<word>[A-Za-z_]\w*)/gim,
+ js:/(?<com>\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|(?<str>"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\x60(?:\\.|[^\x60\\])*\x60?)|(?<num>\b(?:0x[\da-f]+|\d+(?:\.\d+)?)n?\b)|(?<word>[A-Za-z_$][\w$]*)/gi,
+ sh:/(?<com>(?<![^\s])#[^\n]*)|(?<str>"(?:\\[\s\S]|[^"\\])*"?|'[^']*'?)|(?<pre>\$\{[^}\n]*\}|\$\w+)|(?<fun>(?:(?<=^[ \t]*(?:\$[ \t]+)?(?:sudo[ \t]+)?)|(?<=[|;&][ \t]*))[\w.\/+-]+)|(?<num>(?<=\s)--?[A-Za-z][\w-]*)|(?<word>[A-Za-z_][\w.\/-]*)/gm
+};
+function codeLanguage(text){
+ if(/^#!.*\b(?:ba|z)?sh\b/.test(text))return 'sh';
+ if(/^#!.*python/.test(text))return 'py';
+ if(/^\s*#\s*(?:include|define|ifdef|ifndef|pragma)\b/m.test(text)||/\b(?:int|void|char|long|unsigned|struct|bool|size_t|uint\d+_t)\s+\**\w+\s*[(;=[{]/.test(text))return 'c';
+ if(/^\s*(?:def \w+\(.*:|class \w+.*:|from [\w.]+ import |import [\w., ]+$|print\()/m.test(text))return 'py';
+ if(/\b(?:const|let|var)\s+[\w${[]|\bfunction\b.*\{|=>|\bconsole\./.test(text))return 'js';
+ if(/^\s*(?:\$\s+)?(?:sudo|echo|ls|cd|cat|gcc|g\+\+|ln|rm|cp|mv|mkdir|touch|chmod|chown|grep|tail|head|file|ldd|nm|readelf|objdump|strings|strace|ltrace|gdb|strip|git|apt|apt-get|pip3?|python3?|npm|curl|wget|nc|ssh|find|ps|kill|stat|df|mount|journalctl|systemctl|dmesg|readlink|c\+\+filt|export)(?=\s|$)/m.test(text.split('\n').find(l=>l.trim()&&!/^\s*#/.test(l))||''))return 'sh';
+ return ''
+}
+function codeSpans(text){
+ const lang=codeLanguage(text),spans=[];if(!lang||text.length>60000)return spans;
+ for(const m of text.matchAll(codeRules[lang])){
+  let [kind]=Object.entries(m.groups).find(([,v])=>v!==undefined)||[];
+  if(!kind||!m[0])continue;
+  if(kind==='word'){
+   if(codeWords[lang].has(m[0]))kind='key';
+   else if(lang!=='sh'&&/^\s*\(/.test(text.slice(m.index+m[0].length,m.index+m[0].length+20)))kind='fun';
+   else continue
+  }
+  spans.push([kind,m.index,m.index+m[0].length])
+ }
+ return spans
+}
+let codeFrame=0;
+function paintCode(){
+ codeFrame=0;const groups={key:[],str:[],num:[],fun:[],com:[],pre:[]};
+ for(const pre of document.querySelectorAll('.prose pre')){
+  const parts=[];let text='';
+  const walker=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
+  while(walker.nextNode()){
+   const n=walker.currentNode;
+   if(n.nodeType===3){parts.push([text.length,n]);text+=n.data}
+   else if(n.tagName==='BR'||/^(DIV|P)$/.test(n.tagName)&&text&&!text.endsWith('\n'))text+='\n'
+  }
+  if(!parts.length)continue;
+  let i=0;
+  for(const [kind,from,to] of codeSpans(text)){
+   while(i<parts.length-1&&parts[i+1][0]<=from)i++;
+   let j=i;while(j<parts.length-1&&parts[j+1][0]<to)j++;
+   const range=new StaticRange({startContainer:parts[i][1],startOffset:Math.min(from-parts[i][0],parts[i][1].length),endContainer:parts[j][1],endOffset:Math.min(to-parts[j][0],parts[j][1].length)});
+   groups[kind].push(range)
+  }
+ }
+ for(const kind in groups){const h=new Highlight();for(const r of groups[kind])h.add(r);CSS.highlights.set('code-'+kind,h)}
+}
+if(window.CSS?.highlights&&window.Highlight){
+ const watcher=new MutationObserver(()=>{if(!codeFrame)codeFrame=requestAnimationFrame(paintCode)});
+ for(const box of document.querySelectorAll('.prose'))watcher.observe(box,{childList:true,characterData:true,subtree:true})
+}
+function leaveCode(pre){
+ let next=pre.nextElementSibling;
+ if(!next||!next.matches('p,div')||next.textContent.trim()||next.querySelector('img,table,figure')||pre.nextSibling!==next){
+  next=document.createElement('p');next.append(document.createElement('br'));pre.after(next)
+ }
+ const range=document.createRange(),sel=getSelection();range.selectNodeContents(next);range.collapse(true);
+ sel.removeAllRanges();sel.addRange(range);next.scrollIntoView({block:'nearest'});change()
+}
+paper.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey)return;
+ const sel=getSelection(),node=sel.anchorNode;
+ const pre=(node?.nodeType===1?node:node?.parentElement)?.closest('pre');
+ if(!pre||!paper.contains(pre))return;
+ if(e.key==='Enter'){
+  e.preventDefault();
+  if(e.shiftKey)leaveCode(pre);else{document.execCommand('insertLineBreak');change()}
+ }else if(e.key==='ArrowDown'&&!e.shiftKey&&sel.isCollapsed&&!pre.nextElementSibling&&!pre.nextSibling?.textContent.trim()){
+  const rest=document.createRange();rest.selectNodeContents(pre);rest.setStart(sel.anchorNode,sel.anchorOffset);
+  if(!rest.toString().replace(/\n$/,'').includes('\n')){e.preventDefault();leaveCode(pre)}
+ }
+});
 
 function hasCodeText(code){return code.textContent.replace(/[\s\u200b\u200c\u200d\uFEFF]/g,'').length>0}
 function unwrapEmptyCode(code,preserve){
